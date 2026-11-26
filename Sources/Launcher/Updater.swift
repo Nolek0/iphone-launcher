@@ -15,7 +15,11 @@ final class Updater: ObservableObject {
     @Published var state: State = .idle
     @Published var lastCheck: Date?
     /// Repository as “user/name”, e.g. “Nolek0/iphone-launcher”
-    @Published var repo: String = UserDefaults.standard.string(forKey: "updateRepo") ?? "Nolek0/iphone-launcher" {
+    static let defaultRepo = "Nolek0/iphone-launcher"
+    @Published var repo: String = {
+        let saved = UserDefaults.standard.string(forKey: "updateRepo") ?? ""
+        return saved.isEmpty ? Updater.defaultRepo : saved
+    }() {
         didSet { UserDefaults.standard.set(repo.trimmingCharacters(in: .whitespaces), forKey: "updateRepo") }
     }
 
