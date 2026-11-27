@@ -4,6 +4,13 @@ import Foundation
 // Xcode only exists in English, so its menus/buttons stay in English in the demos.
 
 let frSetup: [String: String] = [
+    "Install version %@": "Installer la version %@",
+    "Downloading version %@…": "Téléchargement de la version %@…",
+    "Installing…": "Installation…",
+    "The update couldn't be installed: %@": "La mise à jour n'a pas pu s'installer : %@",
+    "Move iPhone Launcher to the Applications folder first, then try again.": "Mets d'abord iPhone Launcher dans le dossier Applications, puis réessaie.",
+    "Can't write to %@. Move the app to your Applications folder.": "Impossible d'écrire dans %@. Mets l'app dans ton dossier Applications.",
+    "This release has no app to download.": "Cette release ne contient pas d'app à télécharger.",
     "A free Apple ID is enough. Your apps get signed with it (7 days, then the launcher renews them).":
         "Un Apple ID gratuit suffit. Tes apps sont signées avec (7 jours, puis le launcher les renouvelle).",
     "About": "Informations",
@@ -137,6 +144,13 @@ let frSetup: [String: String] = [
 ]
 
 let ruSetup: [String: String] = [
+    "Install version %@": "Установить версию %@",
+    "Downloading version %@…": "Загрузка версии %@…",
+    "Installing…": "Установка…",
+    "The update couldn't be installed: %@": "Не удалось установить обновление: %@",
+    "Move iPhone Launcher to the Applications folder first, then try again.": "Сначала переместите iPhone Launcher в папку «Программы», затем повторите.",
+    "Can't write to %@. Move the app to your Applications folder.": "Нет доступа на запись в %@. Переместите приложение в папку «Программы».",
+    "This release has no app to download.": "В этом релизе нет приложения для загрузки.",
     "A free Apple ID is enough. Your apps get signed with it (7 days, then the launcher renews them).":
         "Достаточно бесплатного Apple ID. Приложения подписываются им (на 7 дней, потом лаунчер их продлевает).",
     "About": "Об этом устройстве",

@@ -12,7 +12,7 @@ Apps installed with a free account expire after **7 days**. iPhone Launcher find
 - **Auto-renew** — renews apps that expire in less than 2 days as soon as the iPhone is detected.
 - **Personal Hotspot mode** — on networks that isolate devices (eduroam, dorms…), the app can switch the Mac to the iPhone's Personal Hotspot 1 day before expiry, renew, then go back to your usual network.
 - **Menu bar app** — closing the window keeps it running in the menu bar (~50 MB of RAM, ~0% CPU when idle).
-- **Update check** — checks this repository's releases.
+- **Automatic updates** — checks this repository's releases; one click downloads the new version, replaces the app and relaunches it.
 - **3 languages** — English, French, Russian (Settings → General → Language).
 - **Setup guide** — on first launch, checks Xcode, your Apple ID, the iPhone pairing and Developer Mode, and walks you through anything missing with short animated demos (Settings → Show setup guide to see it again).
 

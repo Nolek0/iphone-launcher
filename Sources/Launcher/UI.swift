@@ -375,9 +375,16 @@ struct SettingsView: View {
                         TextField(tr("GitHub repository for updates"), text: Binding(get: { c.updater.repo }, set: { c.updater.repo = $0 }),
                                   prompt: Text("user/repository"))
                         Button(tr("Check")) { Task { await c.updater.check() } }
-                            .disabled(c.updater.state == .checking)
+                            .disabled(c.updater.isBusy)
                     }
-                    Text(c.updater.summary).font(.caption).foregroundStyle(.secondary)
+                    HStack {
+                        Text(c.updater.summary).font(.caption).foregroundStyle(.secondary)
+                        Spacer()
+                        if case .available(let v, _, _) = c.updater.state {
+                            Button(tr("Install version %@", v)) { Task { await c.updater.installAvailableUpdate() } }
+                                .buttonStyle(.borderedProminent)
+                        }
+                    }
                 }
 
                 Section(tr("Watched folders")) {

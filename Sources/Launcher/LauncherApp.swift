@@ -35,6 +35,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
         Task { @MainActor in Controller.shared.start() }
+        // Test hook: install an update from a local zip (`--install-update /path/to/app.zip`)
+        if let i = CommandLine.arguments.firstIndex(of: "--install-update"), i + 1 < CommandLine.arguments.count {
+            let zip = URL(fileURLWithPath: CommandLine.arguments[i + 1])
+            Task { @MainActor in try? await Controller.shared.updater.install(zipAt: zip) }
+        }
         let nc = NotificationCenter.default
         nc.addObserver(forName: NSWindow.willCloseNotification, object: nil, queue: .main) { note in
             guard let w = note.object as? NSWindow, Self.isMainWindow(w) else { return }
@@ -114,11 +119,11 @@ struct MenuBarView: View {
                     .disabled(c.hotspotRunning || installed.isEmpty)
             }
             Divider()
-            if case .available(let v, _) = c.updater.state {
-                MenuRow(title: tr("Download version %@", v), icon: "arrow.down.circle.fill") { c.updater.openDownload() }
+            if case .available(let v, _, _) = c.updater.state {
+                MenuRow(title: tr("Install version %@", v), icon: "arrow.down.circle.fill") { Task { await c.updater.installAvailableUpdate() } }
             } else {
                 MenuRow(title: tr("Check for updates"), icon: "arrow.down.circle") { Task { await c.updater.check() } }
-                    .disabled(c.updater.state == .checking)
+                    .disabled(c.updater.isBusy)
             }
             Text(c.updater.summary).font(.caption).foregroundStyle(.secondary).padding(.horizontal, 8)
             MenuRow(title: tr("Quit"), icon: "power") { NSApp.terminate(nil) }
