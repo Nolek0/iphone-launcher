@@ -14,8 +14,12 @@ Apps installed with a free account expire after **7 days**. iPhone Launcher find
 - **Menu bar app** — closing the window keeps it running in the menu bar (~50 MB of RAM, ~0% CPU when idle).
 - **Update check** — checks this repository's releases.
 - **3 languages** — English, French, Russian (Settings → General → Language).
+- **Setup guide** — on first launch, checks Xcode, your Apple ID, the iPhone pairing and Developer Mode, and walks you through anything missing with short animated demos (Settings → Show setup guide to see it again).
 
 ## Requirements
+
+The app checks these for you on first launch and shows a step-by-step guide.
+
 
 - macOS 15 or later, Apple Silicon
 - Xcode, signed in with your Apple ID (Xcode › Settings › Accounts)

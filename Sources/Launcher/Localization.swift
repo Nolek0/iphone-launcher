@@ -17,11 +17,14 @@ enum L10n {
     nonisolated(unsafe) static var current: AppLanguage =
         AppLanguage(rawValue: UserDefaults.standard.string(forKey: "appLanguage") ?? "") ?? .en
 
+    private static let frAll = fr.merging(frSetup) { a, _ in a }
+    private static let ruAll = ru.merging(ruSetup) { a, _ in a }
+
     static func table(_ lang: AppLanguage) -> [String: String] {
         switch lang {
         case .en: return [:]
-        case .fr: return fr
-        case .ru: return ru
+        case .fr: return frAll
+        case .ru: return ruAll
         }
     }
 }

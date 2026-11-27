@@ -4,6 +4,14 @@ import Foundation
 enum Signer {
     struct Identity { let sha1: String; let team: String }
 
+    /// Team ID of the Apple ID signed in to Xcode (Xcode › Settings › Accounts), even before any certificate exists.
+    static func xcodeTeamID() async -> String? {
+        let out = (try? await Shell.run("/usr/bin/defaults", ["read", "com.apple.dt.Xcode", "IDEProvisioningTeamByIdentifier"])) ?? ""
+        guard let r = out.range(of: #"teamID = "?([A-Z0-9]{10})"#, options: .regularExpression) else { return nil }
+        return String(out[r].filter { $0.isLetter || $0.isNumber }.suffix(10))
+    }
+
+    /// The "Apple Development" certificate in the keychain, if there is one.
     static func identity() async throws -> Identity {
         let out = try await Shell.run("/usr/bin/security", ["find-identity", "-v", "-p", "codesigning"])
         guard let line = out.split(separator: "\n").first(where: { $0.contains("Apple Development") }),
@@ -85,7 +93,14 @@ enum Signer {
     static func signAndInstall(_ entry: AppEntry, udid: String, forceNewProfile: Bool,
                                log: @escaping (String) -> Void) async throws -> (String, Date) {
         let fm = FileManager.default
-        let id = try await identity()
+        // No certificate yet? Use the team of the Apple ID signed in to Xcode:
+        // the first profile request below makes Xcode create the certificate by itself.
+        let existing = try? await identity()
+        var teamGuess = existing?.team
+        if teamGuess == nil { teamGuess = await xcodeTeamID() }
+        guard let team = teamGuess else {
+            throw ShellError(message: tr("No Apple ID in Xcode. Open Xcode › Settings › Accounts and add your Apple ID."))
+        }
         // Keep the original bundle ID if your account can use it (your own Xcode apps):
         // the iPhone then does an UPDATE and keeps the saves. Otherwise (another dev's app),
         // append your Team ID — always the same, so renewals keep the data too.
@@ -95,7 +110,7 @@ enum Signer {
             candidates = [s]
         } else {
             candidates = [orig]
-            if !orig.hasSuffix("." + id.team) { candidates.append(orig + "." + id.team) }
+            if !orig.hasSuffix("." + team) { candidates.append(orig + "." + team) }
         }
 
         let work = Paths.work.appendingPathComponent(entry.id.uuidString)
@@ -119,8 +134,8 @@ enum Signer {
         var profileURL: URL?
         for (i, cand) in candidates.enumerated() {
             do {
-                if forceNewProfile { await deleteLocalProfiles(appID: "\(id.team).\(cand)") }
-                profileURL = try await fetchProfile(bundleID: cand, team: id.team, log: log)
+                if forceNewProfile { await deleteLocalProfiles(appID: "\(team).\(cand)") }
+                profileURL = try await fetchProfile(bundleID: cand, team: team, log: log)
                 newID = cand
                 break
             } catch {
@@ -136,6 +151,8 @@ enum Signer {
         }
 
         log(tr("Signing with your account…"))
+        let id: Identity
+        if let existing { id = existing } else { id = try await identity() }   // created by Xcode just above
         let entsURL = work.appendingPathComponent("entitlements.plist")
         try PropertyListSerialization.data(fromPropertyList: ents, format: .xml, options: 0).write(to: entsURL)
         let embedded = app.appendingPathComponent("embedded.mobileprovision")

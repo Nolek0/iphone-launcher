@@ -75,9 +75,17 @@ struct ContentView: View {
                     .font(.callout).foregroundStyle(.secondary)
             }
             Spacer()
+            if c.setup.checked && !c.setup.allRequiredDone {
+                Button { c.showSetup = true } label: {
+                    Label(tr("Finish setup"), systemImage: "exclamationmark.circle.fill")
+                }
+                .buttonStyle(.borderedProminent).tint(.orange)
+                .help(tr("Some one-time steps are missing before the launcher can see your iPhone."))
+            }
             PhoneBadge(device: c.device, checked: c.monitor.checkedOnce)
         }
         .padding(.horizontal, 24).padding(.top, 34).padding(.bottom, 16)
+        .sheet(isPresented: $c.showSetup) { SetupGuideView().environmentObject(c) }
     }
 
     private var emptyState: some View {
@@ -353,6 +361,14 @@ struct SettingsView: View {
                     Picker(tr("Language"), selection: $c.language) {
                         ForEach(AppLanguage.allCases) { Text($0.nativeName).tag($0) }
                     }
+                    HStack {
+                        Text(tr("Setup guide"))
+                        Spacer()
+                        Button(tr("Show setup guide")) {
+                            dismiss()
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { c.showSetup = true }
+                        }
+                    }
                     Toggle(tr("Renew automatically when the iPhone is plugged in"), isOn: $c.autoRenew)
                     Toggle(tr("Open at login"), isOn: Binding(get: { c.launchAtLogin }, set: { c.setLaunchAtLogin($0) }))
                     HStack {
@@ -454,7 +470,7 @@ struct SettingsView: View {
             }
             .padding(16)
         }
-        .frame(width: 560, height: 640)
+        .frame(width: 560, height: 540)
         .task {
             networks = await Hotspot.preferredNetworks()
             if c.hotspotSSID.isEmpty, let guess = networks.first(where: { $0.localizedCaseInsensitiveContains("iphone") }) {

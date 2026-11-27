@@ -17,6 +17,8 @@ final class Controller: ObservableObject {
     let library = Library()
     let monitor = DeviceMonitor()
     let updater = Updater()
+    let setup = SetupChecker()
+    @Published var showSetup = false
     @Published var busyID: UUID?
     @Published var status: String = tr("Ready.")
     @Published var errorText: String?
@@ -68,7 +70,22 @@ final class Controller: ObservableObject {
         library.objectWillChange.sink { [weak self] in self?.objectWillChange.send() }.store(in: &bag)
         monitor.objectWillChange.sink { [weak self] in self?.objectWillChange.send() }.store(in: &bag)
         updater.objectWillChange.sink { [weak self] in self?.objectWillChange.send() }.store(in: &bag)
+        setup.objectWillChange.sink { [weak self] in self?.objectWillChange.send() }.store(in: &bag)
         if !updater.repo.isEmpty { Task { await updater.check() } }
+        // Keep the setup checks in sync with the iPhone (paired, Developer Mode…)
+        monitor.$device
+            .removeDuplicates()
+            .sink { [weak self] dev in
+                guard let self else { return }
+                Task { await self.setup.refresh(device: dev) }
+            }
+            .store(in: &bag)
+        // First launch on a Mac that isn't ready: open the setup guide (unless the user skipped it)
+        Task {
+            for _ in 0..<10 where !monitor.checkedOnce { try? await Task.sleep(for: .milliseconds(500)) }
+            await setup.refresh(device: device)
+            if !setup.allRequiredDone && !UserDefaults.standard.bool(forKey: "setupSkipped") { showSetup = true }
+        }
         // iPhone just detected → renew whatever expires soon
         monitor.$device
             .map { $0?.connected == true }

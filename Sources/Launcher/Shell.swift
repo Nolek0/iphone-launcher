@@ -14,6 +14,12 @@ enum Shell {
                 let p = Process()
                 p.executableURL = URL(fileURLWithPath: exe)
                 p.arguments = args
+                // Point xcrun at Xcode even if `xcode-select` still points at the Command Line Tools
+                if let dev = XcodeLocator.developerDir() {
+                    var env = ProcessInfo.processInfo.environment
+                    env["DEVELOPER_DIR"] = dev
+                    p.environment = env
+                }
                 if let cwd { p.currentDirectoryURL = cwd }
                 let pipe = Pipe()
                 p.standardOutput = pipe
@@ -57,4 +63,22 @@ enum Paths {
     static var icons: URL { dir("icons") }
     static var work: URL { dir("work") }
     static var library: URL { root.appendingPathComponent("library.json") }
+}
+
+/// Finds Xcode without ever calling `xcrun` (which would pop up the "install developer tools" dialog when Xcode is missing).
+enum XcodeLocator {
+    static func developerDir() -> String? {
+        let fm = FileManager.default
+        func valid(_ dir: String) -> Bool { fm.fileExists(atPath: dir + "/usr/bin/xcodebuild") && dir.contains(".app/Contents/Developer") }
+        if let dest = try? fm.destinationOfSymbolicLink(atPath: "/var/db/xcode_select_link"), valid(dest) { return dest }
+        for base in ["/Applications", NSHomeDirectory() + "/Applications"] {
+            let apps = (try? fm.contentsOfDirectory(atPath: base)) ?? []
+            for app in apps.sorted() where app.hasPrefix("Xcode") && app.hasSuffix(".app") {
+                let dir = base + "/" + app + "/Contents/Developer"
+                if valid(dir) { return dir }
+            }
+        }
+        return nil
+    }
+    static var isInstalled: Bool { developerDir() != nil }
 }

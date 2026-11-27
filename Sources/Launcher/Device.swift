@@ -7,6 +7,8 @@ struct PhoneDevice: Equatable {
     var osVersion: String
     var connected: Bool
     var wired: Bool
+    var paired: Bool
+    var developerMode: Bool
 }
 
 @MainActor
@@ -40,6 +42,7 @@ final class DeviceMonitor: ObservableObject {
     }
 
     nonisolated static func fetch() async -> PhoneDevice? {
+        guard XcodeLocator.isInstalled else { return nil }   // no Xcode: never call xcrun
         let out = Paths.work.appendingPathComponent("devices-\(UUID().uuidString).json")
         defer { try? FileManager.default.removeItem(at: out) }
         do {
@@ -62,9 +65,11 @@ final class DeviceMonitor: ObservableObject {
                     model: hw["marketingName"] as? String ?? "iPhone",
                     osVersion: dp["osVersionNumber"] as? String ?? "?",
                     connected: tunnel != "unavailable",
-                    wired: (cp["transportType"] as? String) == "wired")
-                if dev.connected { return dev }
-                if best == nil { best = dev }
+                    wired: (cp["transportType"] as? String) == "wired",
+                    paired: (cp["pairingState"] as? String) == "paired",
+                    developerMode: (dp["developerModeStatus"] as? String) == "enabled")
+                if dev.connected && dev.paired { return dev }
+                if best == nil || (dev.paired && best?.paired != true) { best = dev }
             }
             return best
         } catch {
