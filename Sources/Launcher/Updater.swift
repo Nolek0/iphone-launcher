@@ -145,6 +145,9 @@ final class Updater: ObservableObject {
         p.executableURL = URL(fileURLWithPath: "/bin/sh")
         p.arguments = ["-c", script, "sh", "\(ProcessInfo.processInfo.processIdentifier)", current.path, newApp.path]
         try p.run()
+        UserDefaults.standard.synchronize()
         NSApp.terminate(nil)
+        // terminate() returns only if macOS refused to quit (e.g. a sheet like Settings is open): force it
+        exit(0)
     }
 }
